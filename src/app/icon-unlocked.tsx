@@ -3,7 +3,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 import { getAppIcon } from "@/game/appIcons";
 import { applyAppIcon } from "@/lib/appIcons";
@@ -12,7 +11,6 @@ import { AppButtonGroup, CloseButton } from "@/ui/AppButton";
 import { useResultWidths } from "@/ui/ResultPanel";
 import { APP_ICON_PREVIEWS } from "@/ui/appIconPreviews";
 import { colors, space } from "@/ui/theme";
-import { SHEET_EDGES } from "@/ui/sheet";
 
 const ICON_SIZE = 150;
 // Leave the sheet's dismissal animation time before opening the gallery.
@@ -42,7 +40,7 @@ export default function IconUnlocked() {
   };
 
   return (
-    <SafeAreaView style={styles.sheet} edges={SHEET_EDGES}>
+    <View style={styles.sheet}>
       <View style={styles.closeRow}>
         <CloseButton label={t("close")} />
       </View>
@@ -62,7 +60,7 @@ export default function IconUnlocked() {
           { label: t("appIcons.gallery"), size: "large", width: widths.full, onPress: openGallery },
         ]}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 

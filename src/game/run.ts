@@ -1,5 +1,5 @@
 import { setupBoard } from "./board";
-import { elapsedMs, flip, resolveMismatch, totalPairs, type FlipLogEntry, type GameState } from "./engine";
+import { elapsedMs, flip, replay, resolveMismatch, totalPairs, type FlipLogEntry, type GameState } from "./engine";
 import { boardClearPoints, endlessBoardConfig, pairPoints, STARTING_LIVES } from "./endless";
 
 // A ranked run (Endless or Daily Challenge) is a seed plus the taps. Everything else — the
@@ -57,6 +57,33 @@ export function utcDay(date: Date = new Date()): string {
 
 function invalid(reason: string, partial: Omit<RunResult, "valid" | "reason">): RunResult {
   return { ...partial, valid: false, reason };
+}
+
+/** A run closed mid-game: the taps to pick it up where it was. */
+export interface Resume {
+  completed: FlipLogEntry[][];
+  current: FlipLogEntry[];
+  reviveAt: number | null;
+}
+
+/**
+ * The boards of a run rebuilt from its taps — the cleared ones, then the one being played —
+ * with the streak carried over exactly as scoreRun does.
+ */
+export function rebuildRun(
+  seed: number,
+  resume: Resume | undefined,
+): { boardIndex: number; completed: FlipLogEntry[][]; initial: GameState } {
+  if (!resume) return { boardIndex: 0, completed: [], initial: runBoard(seed, 0) };
+  let streak = 0;
+  resume.completed.forEach((log, b) => {
+    streak = replay(runBoard(seed, b, streak), log).streak;
+  });
+  const boardIndex = resume.completed.length;
+  let initial = replay(runBoard(seed, boardIndex, streak), resume.current);
+  // Closed while a missed pair was showing: turn it back over.
+  if (initial.phase === "resolving") initial = resolveMismatch(initial);
+  return { boardIndex, completed: resume.completed, initial };
 }
 
 export function scoreRun(log: RunLog): RunResult {

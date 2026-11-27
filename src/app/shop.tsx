@@ -85,7 +85,7 @@ export default function Shop() {
   };
 
   return (
-    <Screen trailing={<CoinsPill />} overlayHeader>
+    <Screen trailing={<CoinsPill inShop />} overlayHeader>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}

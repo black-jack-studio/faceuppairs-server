@@ -1,6 +1,6 @@
 import { partnerOf, type FlipLogEntry, type GameState } from "../engine";
 import { boardClearPoints, pairPoints, STARTING_LIVES } from "../endless";
-import { dailySeed, runBoard, scoreRun, suspicion, utcDay, type RunLog } from "../run";
+import { dailySeed, rebuildRun, runBoard, scoreRun, suspicion, utcDay, type RunLog } from "../run";
 
 /** Plays a board perfectly from full knowledge (what a cheater with the seed would do). */
 function perfectBoard(state: GameState, start: number, step = 400): FlipLogEntry[] {
@@ -172,5 +172,35 @@ describe("daily", () => {
     expect(dailySeed("2026-09-30")).toBe(dailySeed("2026-09-30"));
     expect(dailySeed("2026-09-30")).not.toBe(dailySeed("2026-10-01"));
     expect(utcDay(new Date("2026-09-30T23:59:59Z"))).toBe("2026-09-30");
+  });
+});
+
+describe("rebuildRun", () => {
+  it("starts a fresh run on board 0", () => {
+    const { boardIndex, completed, initial } = rebuildRun(7, undefined);
+    expect(boardIndex).toBe(0);
+    expect(completed).toEqual([]);
+    expect(initial).toEqual(runBoard(7, 0));
+  });
+
+  it("picks a closed run up on the board being played, streak and found pairs included", () => {
+    const first = perfectBoard(runBoard(7, 0), 1000);
+    const second = perfectBoard(runBoard(7, 1), first[first.length - 1].t + 2000).slice(0, 4);
+    const { boardIndex, completed, initial } = rebuildRun(7, { completed: [first], current: second, reviveAt: null });
+    expect(boardIndex).toBe(1);
+    expect(completed).toEqual([first]);
+    expect(initial.pairsFound).toBe(2);
+    // 8 pairs on board 0, then 2 more without a miss.
+    expect(initial.streak).toBe(10);
+    expect(initial.log).toEqual(second);
+    expect(initial.phase).toBe("playing");
+  });
+
+  it("turns a missed pair back over when the app closed on it", () => {
+    const board = runBoard(7, 0);
+    const flips = losingFlips(board, 0);
+    const { initial } = rebuildRun(7, { completed: [], current: flips, reviveAt: null });
+    expect(initial.phase).toBe("playing");
+    expect(initial.faceUp).toEqual([]);
   });
 });

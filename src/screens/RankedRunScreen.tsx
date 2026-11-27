@@ -12,7 +12,7 @@ import {
 import { elapsedMs, totalPairs, type FlipLogEntry } from "@/game/engine";
 import { boardClearPoints, endlessBoardConfig, pairPoints, SCORING, STARTING_LIVES } from "@/game/endless";
 import { playFx } from "@/fx/store";
-import { dailySeed, runBoard, scoreRun, utcDay } from "@/game/run";
+import { dailySeed, rebuildRun, runBoard, scoreRun, utcDay, type Resume } from "@/game/run";
 import { randomSeed } from "@/game/rng";
 import { useBoardGame } from "@/game/useBoardGame";
 import {
@@ -31,6 +31,7 @@ import { submitRun } from "@/lib/runQueue";
 import { END_OF_GAME_DELAY_MS, useDelayedTrue } from "@/lib/useDelayedTrue";
 import { useLeaveGuard } from "@/lib/useLeaveGuard";
 import { useProgress } from "@/store/progress";
+import { savedRunReady, useSavedRun } from "@/store/savedRun";
 import { useWallet } from "@/store/wallet";
 import { AppButton, AppButtonGroup } from "@/ui/AppButton";
 import { CoinIcon, CoinLabel, PlayBadge } from "@/ui/ButtonIcons";
@@ -52,11 +53,19 @@ type Mode = "endless" | "daily";
 const NEXT_BOARD_DELAY_MS = CLEAR_FINALE_MS + 150;
 // Five hearts must fit the header's 88 pt side slot.
 const LIFE_SIZE = 16;
+// The server refuses a run sent more than 7 days after it began (RUN_TTL_MS in server/src/app.ts):
+// a run reopened later than this goes on unranked rather than ending in a "rejected" score.
+// A day of margin, so a run resumed near the limit still has time to be finished.
+const RESUME_RANKED_MS = 6 * 24 * 60 * 60 * 1000;
 
 interface Session {
   seed: number;
   /** Server-issued run: the score will be ranked. Null when offline (local seed, unranked). */
   runId: string | null;
+  startedAt: number;
+  day: string;
+  /** A run closed mid-game (app killed): its taps, to pick it up where it was. */
+  resume?: Resume;
 }
 
 export function RankedRunScreen({ mode }: { mode: Mode }) {
@@ -95,6 +104,22 @@ function RunLoader({
     let cancelled = false;
     (async () => {
       const today = utcDay();
+      // A run left mid-game picks up where it was (a Daily Challenge only on its own day).
+      await savedRunReady();
+      if (cancelled) return;
+      const saved = useSavedRun.getState().runs[mode];
+      if (saved && (mode !== "daily" || saved.day === today)) {
+        const rankedStill = Date.now() - saved.startedAt < RESUME_RANKED_MS;
+        setSession({
+          seed: saved.seed,
+          runId: rankedStill ? saved.runId : null,
+          startedAt: saved.startedAt,
+          day: saved.day,
+          resume: { completed: saved.completed, current: saved.current, reviveAt: saved.reviveAt },
+        });
+        return;
+      }
+      if (saved) useSavedRun.getState().clear(mode);
       const localSeed = mode === "daily" ? dailySeed(today) : randomSeed();
       let credentials = await ensureAccount(START_TIMEOUT_MS);
       let res = credentials ? await api.startRun(credentials, mode) : null;
@@ -107,7 +132,7 @@ function RunLoader({
       }
       if (cancelled) return;
       if (res?.ok) {
-        setSession({ seed: res.data.seed, runId: res.data.runId });
+        setSession({ seed: res.data.seed, runId: res.data.runId, startedAt: Date.now(), day: today });
       } else if (res?.error === "daily_already_played") {
         // Played today on another phone or before a reinstall: show that result instead of an
         // unranked replay.
@@ -115,7 +140,7 @@ function RunLoader({
         useWallet.getState().recordDaily(today, score);
         onAlreadyPlayed();
       } else {
-        setSession({ seed: localSeed, runId: null });
+        setSession({ seed: localSeed, runId: null, startedAt: Date.now(), day: today });
       }
     })();
     return () => {
@@ -148,11 +173,12 @@ function RunGame({
 }) {
   const { t, i18n } = useTranslation();
   const { seed, runId } = session;
-  const [boardIndex, setBoardIndex] = useState(0);
-  const [completed, setCompleted] = useState<FlipLogEntry[][]>([]);
-  const [reviveAt, setReviveAt] = useState<number | null>(null);
+  const [start] = useState(() => rebuildRun(seed, session.resume));
+  const [boardIndex, setBoardIndex] = useState(start.boardIndex);
+  const [completed, setCompleted] = useState<FlipLogEntry[][]>(start.completed);
+  const [reviveAt, setReviveAt] = useState<number | null>(session.resume?.reviveAt ?? null);
   const [gaveUp, setGaveUp] = useState(false);
-  const [initial] = useState(() => runBoard(seed, 0));
+  const initial = start.initial;
   const { state, press, reset, lastFlip } = useBoardGame(initial, {
     revealMs: endlessBoardConfig(boardIndex).revealMs,
     memoryErrorsCost: true,
@@ -184,6 +210,27 @@ function RunGame({
     phase !== "playing",
     gaveUp ? 0 : END_OF_GAME_DELAY_MS,
   );
+
+  // Written after every tap: closing the app mid-run keeps it. Over, it's gone; leaving the
+  // screen (quitting, playing again) abandons it. A killed app never runs that cleanup, which is
+  // exactly what keeps the run.
+  useEffect(() => {
+    if (phase === "over") {
+      useSavedRun.getState().clear(mode);
+      return;
+    }
+    useSavedRun.getState().save({
+      mode,
+      seed,
+      runId,
+      startedAt: session.startedAt,
+      day: session.day,
+      completed,
+      current: state.log,
+      reviveAt,
+    });
+  }, [phase, mode, seed, runId, session.startedAt, session.day, completed, state.log, reviveAt]);
+  useEffect(() => () => useSavedRun.getState().clear(mode), [mode]);
 
   // Board cleared: deal the next one after a short beat.
   useEffect(() => {

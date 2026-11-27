@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import * as Haptics from "expo-haptics";
-
 import { secretPairFx } from "@/fx/secretPairs";
 import { playFx } from "@/fx/store";
-import { hapticError, hapticImpact, hapticSuccess, hapticTick } from "@/lib/haptics";
+import { streakCallout } from "@/fx/streak";
+import { hapticError, hapticMiss, hapticPair, hapticSuccess, hapticTick } from "@/lib/haptics";
 import { useWallet } from "@/store/wallet";
 
+import { getPack, iconFor } from "./iconPacks";
 import { elapsedMs, flip, partnerOf, resolveMismatch, type FlipResult, type GameState } from "./engine";
 
 /** The last pair turned over, for the board's effects: where it is and how it went. */
@@ -75,23 +75,27 @@ export function useBoardGame(initial: GameState, { revealMs, memoryErrorsCost = 
           kind: "mismatch",
           a: next.faceUp[0],
           b: next.faceUp[1],
-          streak: 0,
+          // A blind miss keeps the streak (see flip): the board's frame stays lit.
+          streak: next.streak,
           complete: false,
           costly: result.memoryError && memoryErrorsCost,
         });
       }
 
-      // One feel per outcome, the same in every mode: a tick to flip, a firm knock for a pair,
-      // a soft bump for a miss, the success buzz to clear the board, the error buzz when a
-      // miss costs a life.
+      // One feel per outcome, the same in every mode: a click to turn a card, a double knock for
+      // a pair that hits harder as the streak grows (and rolls on a streak milestone), a dull
+      // bump for a miss, a drum roll to clear the board, a hit and a rumble when a miss costs a life.
       if (result.kind === "first") hapticTick();
       else if (result.kind === "match") {
         if (result.complete) hapticSuccess();
-        else hapticImpact(Haptics.ImpactFeedbackStyle.Medium);
-        const secret = secretPairFx(useWallet.getState().activePack, result.icon);
+        else hapticPair(result.streak, streakCallout(result.streak) !== null);
+        const packId = useWallet.getState().activePack;
+        const secret = secretPairFx(packId, result.icon);
         if (secret) playFx(secret);
+        // A cleared board throws the last pair's emoji up from the bottom of the screen.
+        else if (result.complete) playFx({ kind: "fountain", sprites: [iconFor(getPack(packId), result.icon).asset, "sparkles"] });
       } else if (result.memoryError && memoryErrorsCost) hapticError();
-      else hapticImpact(Haptics.ImpactFeedbackStyle.Soft);
+      else hapticMiss();
 
       onResultRef.current?.(result, next);
 

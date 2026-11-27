@@ -2,7 +2,6 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 import { canClaimDaily, canOpenChest, localDay, nextStreakDay, STREAK_REWARDS } from "@/game/economy";
 import { track } from "@/lib/analytics";
@@ -17,12 +16,17 @@ import { CoinIcon } from "@/ui/ButtonIcons";
 import { Emoji, UI_EMOJI } from "@/ui/Emoji";
 import { useResultWidths } from "@/ui/ResultPanel";
 import { colors, space } from "@/ui/theme";
-import { SHEET_EDGES } from "@/ui/sheet";
 
 const DAY_COIN_SIZE = 20;
+// Height of a large button (AppButton's measured capsule). Reserved up front: the native glass
+// button only reports its size after its first layout, which grew the sheet as it rose.
+const BUTTON_HEIGHT = 50;
 // Leave the sheet's dismissal animation time before opening the level map.
 const SHEET_CLOSE_MS = 350;
 
+// A plain View, not a SafeAreaView: this sheet fits its content, so it never reaches the status
+// bar, and a SafeAreaView measures its inset while the sheet is still rising. That late inset
+// changed the content's height mid-animation and the sheet jumped as it came up.
 export default function Chest() {
   const { t, i18n } = useTranslation();
   const today = localDay();
@@ -80,7 +84,7 @@ export default function Chest() {
   };
 
   return (
-    <SafeAreaView style={styles.sheet} edges={SHEET_EDGES}>
+    <View style={styles.sheet}>
       <View style={styles.titleRow}>
         <Text style={styles.title} accessibilityRole="header">
           {t("chest.title")}
@@ -127,11 +131,15 @@ export default function Chest() {
 
       <View style={styles.actions}>
         {claimable ? (
-          <AppButton label={t("chest.claim")} variant="primary" size="large" width={widths.full} onPress={claim} />
+          <View style={styles.button}>
+            <AppButton label={t("chest.claim")} variant="primary" size="large" width={widths.full} onPress={claim} />
+          </View>
         ) : waitingForGame ? (
           <>
             <Text style={styles.subtitle}>{t("chest.playToClaim")}</Text>
-            <AppButton label={t("chest.play")} variant="primary" size="large" width={widths.full} onPress={playNow} />
+            <View style={styles.button}>
+              <AppButton label={t("chest.play")} variant="primary" size="large" width={widths.full} onPress={playNow} />
+            </View>
           </>
         ) : (
           <Text style={styles.subtitle}>
@@ -139,7 +147,7 @@ export default function Chest() {
           </Text>
         )}
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -230,6 +238,10 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontSize: 15,
     fontWeight: "600",
+  },
+  button: {
+    minHeight: BUTTON_HEIGHT,
+    justifyContent: "center",
   },
   actions: {
     alignItems: "center",

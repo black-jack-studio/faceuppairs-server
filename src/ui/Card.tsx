@@ -1,6 +1,6 @@
 import { memo, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View, type GestureResponderEvent } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -20,11 +20,6 @@ import { colors, radius } from "./theme";
 
 const FLIP_MS = 260;
 const SHAKE_STEP_MS = 55;
-/** How far a card leans under the finger, at its very edge. */
-const PRESS_TILT_DEG = 7;
-const PRESS_SCALE = 0.97;
-const PRESS_IN = { duration: 160, dampingRatio: 0.9 } as const;
-const PRESS_OUT = { duration: 420, dampingRatio: 0.55 } as const;
 
 export type CardFinale = "wave" | "clear";
 
@@ -44,10 +39,11 @@ interface CardProps {
   finaleDelay?: number;
 }
 
-// DESIGN.md: black in every state, square corners, no border. The card is treated as an object:
-// it leans under the finger like a real card pressed on the table, and when its pair is found a
-// band of light crosses its face once, the way a black metal card catches the light. Nothing ever
-// grows and the emoji never moves on its own.
+// DESIGN.md: black in every state, square corners, no border. When its pair is found a band of
+// light crosses its face once, the way a black metal card catches the light. Nothing ever grows
+// and the emoji never moves on its own.
+// No lean under the finger (removed 26/11/2026): its spring-back outlasted the flip, and an iOS
+// card still tilted in 3D while turning showed a blurry emoji until it settled.
 export const Card = memo(function Card({
   index,
   icon,
@@ -69,9 +65,6 @@ export const Card = memo(function Card({
   const lift = useSharedValue(dealing && !reduced ? 10 : 0);
   const opacity = useSharedValue(dealing ? 0 : 1);
   const shift = useSharedValue(0);
-  const tiltX = useSharedValue(0);
-  const tiltY = useSharedValue(0);
-  const press = useSharedValue(1);
   /** 0 → 1: the band of light crossing the face, left to right. */
   const sheen = useSharedValue(0);
 
@@ -133,32 +126,9 @@ export const Card = memo(function Card({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finale]);
 
-  // Under the finger the card leans toward the spot pressed: press near the right edge and the
-  // right edge goes down, like a real card on felt. It springs back as the finger lifts.
-  const onPressIn = (e: GestureResponderEvent) => {
-    if (reduced) return;
-    const dx = Math.max(-1, Math.min(1, (e.nativeEvent.locationX / size) * 2 - 1));
-    const dy = Math.max(-1, Math.min(1, (e.nativeEvent.locationY / size) * 2 - 1));
-    tiltY.set(withSpring(dx * PRESS_TILT_DEG, PRESS_IN));
-    tiltX.set(withSpring(-dy * PRESS_TILT_DEG, PRESS_IN));
-    press.set(withSpring(PRESS_SCALE, PRESS_IN));
-  };
-  const onPressOut = () => {
-    tiltX.set(withSpring(0, PRESS_OUT));
-    tiltY.set(withSpring(0, PRESS_OUT));
-    press.set(withSpring(1, PRESS_OUT));
-  };
-
   const wrapStyle = useAnimatedStyle(() => ({
     opacity: opacity.get(),
-    transform: [
-      { perspective: 600 },
-      { translateX: shift.get() },
-      { translateY: lift.get() },
-      { rotateX: `${tiltX.get()}deg` },
-      { rotateY: `${tiltY.get()}deg` },
-      { scale: scale.get() * press.get() },
-    ],
+    transform: [{ translateX: shift.get() }, { translateY: lift.get() }, { scale: scale.get() }],
   }));
   const backStyle = useAnimatedStyle(() => ({
     transform: [{ perspective: 800 }, { rotateY: `${rotation.get()}deg` }],
@@ -187,8 +157,6 @@ export const Card = memo(function Card({
   return (
     <Pressable
       onPress={() => onPress(index)}
-      onPressIn={shown ? undefined : onPressIn}
-      onPressOut={onPressOut}
       disabled={shown}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -198,7 +166,7 @@ export const Card = memo(function Card({
       <Animated.View style={[StyleSheet.absoluteFill, wrapStyle]}>
         <Animated.View style={[styles.face, backStyle]} />
         <Animated.View style={[styles.face, frontStyle]} importantForAccessibility="no-hide-descendants">
-          <Emoji asset={icon.asset} size={Math.round(size * 0.62)} />
+          <Emoji asset={icon.asset} size={Math.round(size * 0.62)} turns />
         </Animated.View>
         <View pointerEvents="none" style={styles.sheenClip}>
           <Animated.View style={[styles.sheen, { width: band, height: size * 2, top: -size / 2 }, sheenStyle]} />

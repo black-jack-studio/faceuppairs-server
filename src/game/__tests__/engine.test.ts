@@ -87,6 +87,31 @@ describe("flip", () => {
     expect(state.streak).toBe(0);
   });
 
+  it("keeps the streak through a blind miss, breaks it on a memory error", () => {
+    let state = createGame(["A", "B", "C"], createRng(3));
+    const pos = (icon: string) => state.icons.flatMap((v, k) => (v === icon ? [k] : []));
+    const [a1, a2] = pos("A");
+    const [b1, b2] = pos("B");
+    const [c1] = pos("C");
+    ({ state } = flip(state, a1, 0));
+    ({ state } = flip(state, a2, 100));
+    expect(state.streak).toBe(1);
+
+    // B1 then C1: neither partner seen yet — a blind miss, the streak holds.
+    ({ state } = flip(state, b1, 200));
+    let result;
+    ({ state, result } = flip(state, c1, 300));
+    expect(result).toEqual({ kind: "mismatch", memoryError: false });
+    expect(state.streak).toBe(1);
+    state = resolveMismatch(state);
+
+    // B2 then C1 again: B1 was seen, so missing it is a memory error — the streak breaks.
+    ({ state, result } = flip(state, b2, 400));
+    ({ state, result } = flip(state, c1, 500));
+    expect(result).toEqual({ kind: "mismatch", memoryError: true });
+    expect(state.streak).toBe(0);
+  });
+
   it("completes the board and stops the clock", () => {
     let state = createGame(["A", "B"], createRng(9));
     let t = 1000;

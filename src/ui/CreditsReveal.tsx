@@ -57,7 +57,7 @@ function RevealCard({ asset, delay }: { asset: string; delay: number }) {
     <View style={styles.card}>
       <Animated.View style={[styles.face, back]} />
       <Animated.View style={[styles.face, front]}>
-        <Emoji asset={asset} size={36} />
+        <Emoji asset={asset} size={36} turns />
       </Animated.View>
     </View>
   );

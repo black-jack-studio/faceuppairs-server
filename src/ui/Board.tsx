@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
 
-import { Banner, FloatLabel } from "@/fx/BoardFx";
+import { Banner, Callout, FloatLabel, PairBurst, StreakFrame } from "@/fx/BoardFx";
+import { streakCallout, streakColor } from "@/fx/streak";
 import { DEAL_STEP_MS, FINALE_START_MS, FINALE_STEP_MS } from "@/fx/motion";
 import { GRID_COLUMNS } from "@/game/board";
 import type { GameState } from "@/game/engine";
@@ -48,6 +50,7 @@ export function Board({
   finale = null,
   banner = null,
 }: BoardProps) {
+  const { t } = useTranslation();
   const [area, setArea] = useState<{ width: number; height: number } | null>(null);
   const pack = getPack(useWallet((s) => s.activePack));
   const rows = state.icons.length / GRID_COLUMNS;
@@ -77,11 +80,20 @@ export function Board({
     return FINALE_START_MS + Math.round((Math.hypot(c.x - at.x, c.y - at.y) / step) * FINALE_STEP_MS);
   };
   const label = lastFlip?.kind === "match" && !(lastFlip.complete && banner) ? matchLabel?.(lastFlip) : null;
+  const match = lastFlip?.kind === "match" ? lastFlip : null;
+  const streak = lastFlip?.streak ?? 0;
+  // Every pair throws its emoji out of both cards; longer streaks throw more.
+  const burstAsset = match ? iconFor(pack, state.icons[match.a]).asset : null;
+  const burstCount = 8 + Math.min(streak, 6) * 2;
+  // A streak milestone shouts in the middle of the board (not over a cleared board's banner).
+  const tier = match && !(match.complete && banner) ? streakCallout(match.streak) : null;
+  const gridHeight = rows * size + gap * (rows - 1);
 
   return (
     <View style={styles.area} onLayout={onLayout}>
       {size > 0 && (
         <View style={[styles.grid, { width: size * GRID_COLUMNS + gap * (GRID_COLUMNS - 1), gap }]}>
+          <StreakFrame streak={streak} width={size * GRID_COLUMNS + gap * (GRID_COLUMNS - 1)} height={gridHeight} />
           {state.icons.map((slot, i) => (
             <Card
               key={`${boardKey}-${i}`}
@@ -97,6 +109,17 @@ export function Board({
               finaleDelay={finale ? finaleDelay(i) : 0}
             />
           ))}
+          {match && burstAsset && (
+            <PairBurst key={`burst-${match.id}`} origins={[center(match.a), center(match.b)]} asset={burstAsset} count={burstCount} />
+          )}
+          {tier && match && (
+            <Callout
+              key={`callout-${match.id}`}
+              text={t(`game.callout.${tier}`)}
+              caption={t("game.calloutStreak", { count: match.streak })}
+              color={streakColor(match.streak)}
+            />
+          )}
           {label && at && lastFlip && <FloatLabel key={lastFlip.id} x={at.x} y={at.y} text={label} strong={lastFlip.streak >= 5} />}
           {finale === "clear" && banner && (
             <Banner key={`banner-${boardKey}`} title={banner.title} caption={banner.caption} delay={FINALE_START_MS - 120} holdMs={850} />

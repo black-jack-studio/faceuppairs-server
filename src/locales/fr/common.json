@@ -6,6 +6,29 @@
   "coins": "{{count, number}} pièces",
   "coinsA11y": "{{count, number}} pièces",
   "home": {
+    "greeting": "{{word}} {{name}}",
+    "greetingNoName": "{{word}} !",
+    "petGreeting": "Kakou kakou",
+    "petSuffix": "ilou",
+    "greetings": [
+      "Kakou kakou",
+      "Yo",
+      "Wesh",
+      "Hola",
+      "Coucou",
+      "Tiens tiens",
+      "Te revoilà",
+      "Bien ou quoi",
+      "Re-salut",
+      "Ave",
+      "Aloha",
+      "Kikou",
+      "Hey",
+      "Bonjour bonjour",
+      "Ohé",
+      "Salutations",
+      "Enfin"
+    ],
     "tagline": "Retrouve les paires. Le plus vite possible.",
     "career": "Carrière",
     "endless": "Infini",
@@ -47,7 +70,16 @@
     "levels": "Niveaux",
     "nearMoves_one": "À {{count}} coup des {{stars}} ★",
     "nearMoves_other": "À {{count}} coups des {{stars}} ★",
-    "nearSeconds": "À {{count}} s des {{stars}} ★"
+    "nearSeconds": "À {{count}} s des {{stars}} ★",
+    "callout": {
+      "nice": "Joli !",
+      "huge": "Énorme !",
+      "incredible": "Incroyable !",
+      "unstoppable": "Inarrêtable !",
+      "legendary": "Légendaire !",
+      "godlike": "Divin !"
+    },
+    "calloutStreak": "{{count}} d'affilée"
   },
   "secret": {
     "title": "Grille secrète",

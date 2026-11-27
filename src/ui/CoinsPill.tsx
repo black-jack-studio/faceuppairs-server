@@ -1,6 +1,7 @@
 import { Button, Host, HStack, Image, Text as SwiftText } from "@expo/ui/swift-ui";
 import { buttonStyle, controlSize, font, foregroundStyle, monospacedDigit } from "@expo/ui/swift-ui/modifiers";
-import { router, usePathname } from "expo-router";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -16,15 +17,16 @@ const COIN_SIZE = 20;
 // over a transparent placeholder of the same size at this offset.
 const GLASS_LEADING = 24;
 
-/** Coin balance; opens the shop. */
-export function CoinsPill() {
+const PLUS_SIZE = 18;
+
+/** Coin balance; opens the shop. The "+" is the usual game cue that coins can be bought here. */
+export function CoinsPill({ inShop = false }: { inShop?: boolean }) {
   const { t, i18n } = useTranslation();
   const coins = useWallet((s) => s.coins);
   const amount = formatScore(coins, i18n.language);
-  const pathname = usePathname();
-  // Already in the shop: the button still reacts to the touch but goes nowhere.
+  // Already in the shop: the button still reacts to the touch but goes nowhere, and shows no "+".
   const open = () => {
-    if (pathname !== "/shop") router.push("/shop");
+    if (!inShop) router.push("/shop");
   };
   const a11y = `${t("coinsA11y", { count: coins })}, ${t("home.shop")}`;
 
@@ -38,6 +40,7 @@ export function CoinsPill() {
               <SwiftText modifiers={[font({ size: 16, weight: "bold" }), monospacedDigit(), foregroundStyle(colors.text)]}>
                 {amount}
               </SwiftText>
+              {!inShop && <Image systemName="plus.circle.fill" size={PLUS_SIZE} color={colors.muted} />}
             </HStack>
           </Button>
         </Host>
@@ -58,6 +61,7 @@ export function CoinsPill() {
     >
       <Emoji asset={UI_EMOJI.coin} size={COIN_SIZE} />
       <Text style={styles.value}>{amount}</Text>
+      {!inShop && <Ionicons name="add-circle" size={PLUS_SIZE + 2} color={colors.muted} />}
     </Pressable>
   );
 }

@@ -124,7 +124,9 @@ export function flip(state: GameState, index: number, now: number): { state: Gam
   const partner = partnerOf(state, a);
   const memoryError = partner !== -1 && seenBeforeMove[partner] && partner !== b;
   next.phase = "resolving";
-  next.streak = 0;
+  // Only a memory error breaks the streak: a miss on a card never seen before is discovering the
+  // board, not failing it, so the pairs found in a row still count.
+  if (memoryError) next.streak = 0;
   next.mismatches = state.mismatches + 1;
   next.memoryErrors = state.memoryErrors + (memoryError ? 1 : 0);
   return { state: next, result: { kind: "mismatch", memoryError } };

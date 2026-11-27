@@ -31,8 +31,12 @@ const MAX_BODY_BYTES = 256 * 1024;
 export const MIN_AVERAGE_FLIP_MS = 200;
 /** A live submission may not claim to have lasted much less than what the server measured. */
 const MAX_UNACCOUNTED_MS = 3 * 60 * 1000;
-/** A run must be finished within this long after it was started. */
-const RUN_TTL_MS = 6 * 60 * 60 * 1000;
+/**
+ * A run must be finished within this long after it was started. Long on purpose: the app keeps a
+ * run closed mid-game and resumes it, and pausing gives nothing away (the cards are hidden while
+ * the app is closed). Keep RESUME_RANKED_MS in RankedRunScreen.tsx just under it.
+ */
+const RUN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_FLIPS_PER_RUN = 20_000;
 const LEADERBOARD_LIMIT = 100;
 /** A full save is a few kilobytes (a star count per level, wallet, packs); far above that is abuse. */

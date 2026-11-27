@@ -44,7 +44,7 @@ export function HomePreviewCard({ asset, size }: { asset: string; size: number }
   return (
     <Pressable onPress={flip} accessible={false}>
       <Animated.View style={[styles.card, { width: size, height: size }, style]}>
-        <Emoji asset={shown} size={EMOJI_SIZE} />
+        <Emoji asset={shown} size={EMOJI_SIZE} turns />
       </Animated.View>
     </Pressable>
   );

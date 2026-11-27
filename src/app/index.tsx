@@ -10,7 +10,6 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { APP_NAME } from "@/config/app";
 import { canOpenChest, localDay, MILESTONE_COINS } from "@/game/economy";
 import { dealHome } from "@/game/homeDeal";
 import { SEASON_PAIRS, seasonOn } from "@/game/seasons";
@@ -53,6 +52,20 @@ const CONSENT_WAIT_MAX_MS = 30_000;
 // Lets the home screen settle after the game closes before the sheet rises.
 const ICON_REVEAL_DELAY_MS = 500;
 
+// Drawn once per launch (module scope, like the home deal): the greeting changes when the app
+// is opened again, not every time the player comes back from a game.
+const greetingDraw = Math.random();
+
+// One greeting per language turns the name into a pet name: "Kakou kakou Stanilou",
+// "Hiya hiya Stankins". Only on a short name made of letters: on "Joueur4821" or "xX_Dark_Xx" it
+// would read as a glitch, so those stay as they are. A suffix starting with a vowel replaces the
+// name's last vowels (Lucie → Lucilou), one starting with a consonant is just added (Luciekins).
+function greetingName(word: string, name: string, petWord: string, petSuffix: string): string {
+  if (word !== petWord || !/^\p{L}{2,8}$/u.test(name)) return name;
+  const stem = /^[aeiouy]/i.test(petSuffix) ? name.replace(/[aeiouy]+$/i, "") : name;
+  return `${stem}${petSuffix}`;
+}
+
 /** Stars are counted against the current block of 100 levels: 0/300, then /600 past level 100… */
 function chapterEnd(highestUnlocked: number): number {
   return Math.max(LEVEL_COUNT, Math.ceil(highestUnlocked / LEVEL_COUNT) * LEVEL_COUNT);
@@ -74,6 +87,8 @@ export default function Home() {
   const milestonePack = ICON_PACKS.find((p) => p.price.kind === "level" && p.price.level === milestone);
   const compact = height < COMPACT_HEIGHT;
   const previewSize = compact ? 44 : 52;
+  const greetings = t("home.greetings", { returnObjects: true }) as string[];
+  const greetingWord = greetings[Math.floor(greetingDraw * greetings.length)];
   const dailyOpen = useWallet(
     (s) => !(s.daily.day === utcDay() && s.daily.played),
   );
@@ -204,11 +219,18 @@ export default function Home() {
               ),
             )}
           </View>
+          {/* The player's name where the app's name was, behind a greeting that changes on every
+              visit: they know they're home, and it never reads the same twice. */}
           <Text
             style={[styles.title, compact && styles.titleCompact]}
             accessibilityRole="header"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
           >
-            {APP_NAME}
+            {nickname
+              ? t("home.greeting", { word: greetingWord, name: greetingName(greetingWord, nickname, t("home.petGreeting"), t("home.petSuffix")) })
+              : t("home.greetingNoName", { word: greetingWord })}
           </Text>
         </View>
 
@@ -231,17 +253,17 @@ export default function Home() {
           <AppButtonGroup
             buttons={[
               {
-                label: t("home.career"),
+                label: t("home.endless"),
                 variant: "primary",
                 size: "hero",
                 width: HERO_BUTTON_WIDTH,
-                onPress: () => router.push("/career"),
+                onPress: () => router.push("/play/endless"),
               },
               {
-                label: t("home.endless"),
+                label: t("home.career"),
                 size: "hero",
                 width: HERO_BUTTON_WIDTH,
-                onPress: () => router.push("/play/endless"),
+                onPress: () => router.push("/career"),
               },
             ]}
           />

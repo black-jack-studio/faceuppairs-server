@@ -6,6 +6,27 @@
   "coins": "{{count, number}} coins",
   "coinsA11y": "{{count, number}} coins",
   "home": {
+    "greeting": "{{word}} {{name}}",
+    "greetingNoName": "{{word}}!",
+    "petGreeting": "Hiya hiya",
+    "petSuffix": "kins",
+    "greetings": [
+      "Hiya hiya",
+      "Yo",
+      "Hey",
+      "Howdy",
+      "Hiya",
+      "Ahoy",
+      "Aloha",
+      "Sup",
+      "Oh hey",
+      "Welcome back",
+      "Well well",
+      "Hello hello",
+      "Greetings",
+      "Ayy",
+      "Finally"
+    ],
     "tagline": "Find the pairs. As fast as you can.",
     "career": "Career",
     "endless": "Endless",
@@ -47,7 +68,16 @@
     "levels": "Levels",
     "nearMoves_one": "{{count}} move off {{stars}} ★",
     "nearMoves_other": "{{count}} moves off {{stars}} ★",
-    "nearSeconds": "{{count}} s off {{stars}} ★"
+    "nearSeconds": "{{count}} s off {{stars}} ★",
+    "callout": {
+      "nice": "Nice!",
+      "huge": "Huge!",
+      "incredible": "Incredible!",
+      "unstoppable": "Unstoppable!",
+      "legendary": "Legendary!",
+      "godlike": "Godlike!"
+    },
+    "calloutStreak": "{{count}} in a row"
   },
   "secret": {
     "title": "Secret board",
