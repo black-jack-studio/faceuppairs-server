@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 
-import { Banner, Callout, FloatLabel, PairBurst, StreakFrame } from "@/fx/BoardFx";
-import { streakCallout, streakColor } from "@/fx/streak";
+import { Banner, Callout, FloatLabel, PairBurst } from "@/fx/BoardFx";
+import { shakeAmplitude, streakCallout, streakColor } from "@/fx/streak";
 import { DEAL_STEP_MS, FINALE_START_MS, FINALE_STEP_MS } from "@/fx/motion";
 import { GRID_COLUMNS } from "@/game/board";
 import type { GameState } from "@/game/engine";
@@ -87,13 +88,38 @@ export function Board({
   const burstCount = 8 + Math.min(streak, 6) * 2;
   // A streak milestone shouts in the middle of the board (not over a cleared board's banner).
   const tier = match && !(match.complete && banner) ? streakCallout(match.streak) : null;
-  const gridHeight = rows * size + gap * (rows - 1);
+  const reduced = useReducedMotion();
+  const shakeX = useSharedValue(0);
+  const shakeY = useSharedValue(0);
+  const shakeId = match?.id ?? 0;
+  const amplitude = match ? shakeAmplitude(match.streak, tier !== null) : 0;
+
+  // A big streak jolts the whole board, a few fast swings that die away, timed with the haptic.
+  useEffect(() => {
+    if (!shakeId || !amplitude || reduced) return;
+    const swings = amplitude > 5 ? 7 : 4;
+    const xs = [];
+    const ys = [];
+    for (let i = 0; i < swings; i++) {
+      const k = amplitude * (1 - i / swings);
+      const sign = i % 2 === 0 ? 1 : -1;
+      xs.push(withTiming(sign * k * (0.6 + Math.random() * 0.4), { duration: 38 }));
+      ys.push(withTiming((Math.random() * 2 - 1) * k * 0.6, { duration: 38 }));
+    }
+    xs.push(withTiming(0, { duration: 60 }));
+    ys.push(withTiming(0, { duration: 60 }));
+    shakeX.set(withSequence(...xs));
+    shakeY.set(withSequence(...ys));
+  }, [shakeId, amplitude, reduced, shakeX, shakeY]);
+
+  const shakeStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: shakeX.get() }, { translateY: shakeY.get() }],
+  }));
 
   return (
     <View style={styles.area} onLayout={onLayout}>
       {size > 0 && (
-        <View style={[styles.grid, { width: size * GRID_COLUMNS + gap * (GRID_COLUMNS - 1), gap }]}>
-          <StreakFrame streak={streak} width={size * GRID_COLUMNS + gap * (GRID_COLUMNS - 1)} height={gridHeight} />
+        <Animated.View style={[styles.grid, { width: size * GRID_COLUMNS + gap * (GRID_COLUMNS - 1), gap }, shakeStyle]}>
           {state.icons.map((slot, i) => (
             <Card
               key={`${boardKey}-${i}`}
@@ -124,7 +150,7 @@ export function Board({
           {finale === "clear" && banner && (
             <Banner key={`banner-${boardKey}`} title={banner.title} caption={banner.caption} delay={FINALE_START_MS - 120} holdMs={850} />
           )}
-        </View>
+        </Animated.View>
       )}
     </View>
   );

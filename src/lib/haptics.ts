@@ -45,8 +45,15 @@ export function hapticPair(streak: number, milestone = false) {
     { time: 75, intensity: 0.7 + lift, sharpness: 0.75 },
   ];
   if (streak >= 3) events.push({ time: 150, intensity: 1, sharpness: 1 });
+  // The board shakes from 5 in a row (Board.tsx): a rumble under the same swings, so the jolt
+  // is felt as well as seen. Short on a plain pair, long with a final hit on a milestone.
   if (milestone)
-    events.push({ time: 230, intensity: 0.7, sharpness: 0.3, duration: 260 }, { time: 500, intensity: 1, sharpness: 0.9 });
+    events.push(
+      { time: 20, intensity: 0.9, sharpness: 0.25, duration: 300 },
+      { time: 180, intensity: 0.8, sharpness: 0.6 },
+      { time: 340, intensity: 1, sharpness: 0.9 },
+    );
+  else if (streak >= 5) events.push({ time: 20, intensity: 0.55, sharpness: 0.3, duration: 150 });
   play(events, () =>
     Haptics.impactAsync(streak >= 3 ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Medium),
   );

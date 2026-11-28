@@ -1,6 +1,6 @@
 // Streak milestones: the moments the board shouts (a callout in the middle, a stronger haptic)
-// and the colour its glowing frame takes. Faceup's pastel accents: DESIGN.md keeps them off the
-// cards, and here they light the board's edge and the words above it, never a card.
+// and the colour of the callout. Faceup's pastel accents: DESIGN.md keeps them off the
+// cards, and here they colour the words shouted above it, never a card.
 
 export type CalloutTier = "nice" | "huge" | "incredible" | "unstoppable" | "legendary" | "godlike";
 
@@ -34,5 +34,11 @@ export function streakColor(streak: number): string {
   return WHITE;
 }
 
-/** From this streak on, the board's frame glows. */
-export const GLOW_FROM = 3;
+/** From this streak on, every pair gives the board a small shake; a milestone gives a big one. */
+export const SHAKE_FROM = 5;
+
+/** How far the board jolts (px) for this pair: 0 for none. */
+export function shakeAmplitude(streak: number, milestone: boolean): number {
+  if (milestone) return Math.min(7 + streak * 0.3, 13);
+  return streak >= SHAKE_FROM ? 3 : 0;
+}

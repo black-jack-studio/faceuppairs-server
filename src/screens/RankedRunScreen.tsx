@@ -464,7 +464,8 @@ function RunResults({
       boards: boardsCleared,
       ranked: runId !== null,
     });
-    if (score > 0) hapticSuccess();
+    // No haptic here: the run is already over (the last lost life rumbled), and a drum roll on
+    // the results page after tapping "End game" felt out of place.
 
     if (!runId) return;
     (async () => {

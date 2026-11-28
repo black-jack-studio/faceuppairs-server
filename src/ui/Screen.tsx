@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BackButton } from "./AppButton";
 import { colors, space } from "./theme";
@@ -37,9 +37,12 @@ export function Screen({
   children,
 }: ScreenProps) {
   const { t } = useTranslation();
+  // The phone's own insets (notch, home bar), known from the first frame: a SafeAreaView
+  // measures itself on screen instead, and while the page slides in it first gets 0, so the
+  // header showed at the very top and then dropped under the status bar.
   const insets = useSafeAreaInsets();
   return (
-    <SafeAreaView style={styles.screen} edges={overlayHeader ? ["bottom"] : ["top", "bottom"]}>
+    <View style={[styles.screen, { paddingTop: overlayHeader ? 0 : insets.top, paddingBottom: insets.bottom }]}>
       {(showBack || title || trailing) && (
         <View style={[styles.header, overlayHeader && [styles.headerOverlay, { top: insets.top }]]}>
           <View style={styles.side}>
@@ -56,7 +59,7 @@ export function Screen({
         </View>
       )}
       <View style={[styles.body, compact && styles.bodyCompact]}>{children}</View>
-    </SafeAreaView>
+    </View>
   );
 }
 

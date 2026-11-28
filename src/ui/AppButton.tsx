@@ -307,10 +307,12 @@ export function IconButton({
 }: IconButtonProps) {
   if (USE_LIQUID_GLASS) {
     // The native glass circle keeps its own touch handling; a Fluent emoji, which SwiftUI can't
-    // draw, sits on top of its (hidden) symbol.
+    // draw, sits on top of its (hidden) symbol. Its box is fixed to the circle's size rather than
+    // sized from SwiftUI's measurement: that measurement lands a frame late, so the button first
+    // sat at 0×0 against the edge, then grew into place as the screen slid in.
     return (
-      <View>
-        <Host matchContents ignoreSafeArea="all">
+      <View style={styles.iconSlot}>
+        <Host style={styles.iconSlot} ignoreSafeArea="all">
           <Button
             label={label}
             systemImage={systemImage as never}
@@ -461,6 +463,10 @@ const styles = StyleSheet.create({
     borderColor: glass.edge,
     alignItems: "center",
     justifyContent: "center",
+  },
+  iconSlot: {
+    width: ICON_BUTTON_SIZE,
+    height: ICON_BUTTON_SIZE,
   },
   emojiOverlay: {
     ...StyleSheet.absoluteFill,
