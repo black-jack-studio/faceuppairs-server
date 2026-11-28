@@ -7,7 +7,7 @@ import { AppState } from "react-native";
 import { useShallow } from "zustand/react/shallow";
 
 import { applyLanguage } from "@/i18n";
-import { ensureAccount, flushPendingDeletion } from "@/lib/account";
+import { ensureAccount, flushPendingDeletion, syncICloudAccount } from "@/lib/account";
 import { initAds, useAds } from "@/lib/ads";
 import { identify, setAnalyticsEnabled } from "@/lib/analytics";
 import { flushCloudSave, startCloudSave, syncCloudSave } from "@/lib/cloudSave";
@@ -50,14 +50,31 @@ function useStoresHydrated(): boolean {
   return hydrated;
 }
 
+/** How much this device's account has been played: levels, runs, and a purchase above all. */
+function playWeight(): number {
+  const progress = useProgress.getState();
+  const wallet = useWallet.getState();
+  return Object.keys(progress.stars).length + progress.endlessRuns + (wallet.hasPurchased ? 1000 : 0);
+}
+
+/** Nothing worth keeping on this device yet: no purchase, barely any levels or runs. */
+function isFreshInstall(): boolean {
+  const progress = useProgress.getState();
+  return !useWallet.getState().hasPurchased && progress.endlessRuns < 3 && Object.keys(progress.stars).length <= 5;
+}
+
 /** Everything that needs the network, retried whenever the app comes back to the foreground. */
 async function syncWithServer() {
   wakeServer();
   await flushPendingDeletion();
   const account = await ensureAccount();
   if (!account) return;
-  identify(account.id);
-  await syncCloudSave(account);
+  // One account per Apple ID: if another device's got further and this one has barely been
+  // played, switch to it (its progress comes back through the cloud save just below).
+  await syncICloudAccount(playWeight(), isFreshInstall());
+  const current = (await ensureAccount()) ?? account;
+  identify(current.id);
+  await syncCloudSave(current);
   await flushNickname();
   await flushRuns();
 }
