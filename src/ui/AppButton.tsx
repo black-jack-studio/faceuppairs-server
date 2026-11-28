@@ -247,8 +247,38 @@ export function AppButtonGroup({
       </GlassEffectContainer>
     </Host>
   );
-  if (direction !== "vertical" || !buttons.some((b) => b.leading || b.content))
-    return group;
+  if (!buttons.some((b) => b.leading || b.content)) return group;
+  if (direction === "horizontal") {
+    // Side by side: each button's left edge from the fixed widths (label width plus the glass
+    // chrome), so content over a row needs every button given a `width`.
+    if (buttons.some((b) => b.width === undefined)) return group;
+    const lefts = buttons.map((_, i) =>
+      buttons.slice(0, i).reduce((x, b) => x + (b.width ?? 0) + FALLBACK_CHROME + 14, 0),
+    );
+    return (
+      <View>
+        {group}
+        {buttons.map((b, i) =>
+          b.content ? (
+            <View
+              key={b.label}
+              pointerEvents="none"
+              style={[
+                styles.contentCell,
+                {
+                  left: lefts[i],
+                  width: (b.width ?? 0) + FALLBACK_CHROME,
+                  height: FALLBACK_HEIGHT[b.size ?? "regular"],
+                },
+              ]}
+            >
+              {b.content}
+            </View>
+          ) : null,
+        )}
+      </View>
+    );
+  }
   // Leading icons over a stacked group: each button's row is known from the measured heights.
   // Buttons that carry an icon are expected to share one `width`.
   const heights = buttons.map((b) => FALLBACK_HEIGHT[b.size ?? "regular"]);
@@ -392,6 +422,12 @@ export function CloseButton({ label }: { label: string }) {
 }
 
 const styles = StyleSheet.create({
+  contentCell: {
+    position: "absolute",
+    top: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   base: {
     paddingHorizontal: FALLBACK_CHROME / 2,
     alignItems: "center",

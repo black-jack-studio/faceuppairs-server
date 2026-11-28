@@ -6,8 +6,8 @@ import { LEVEL_COUNT } from "./levels";
 export type BoosterId = "peek" | "hint";
 
 export const BOOSTER_PRICES: Record<BoosterId, number> = {
-  peek: 60,
-  hint: 80,
+  peek: 50,
+  hint: 50,
 };
 
 /** Endless / Daily: one revive per run, by watching an ad or paying coins. */
@@ -41,9 +41,8 @@ export const DAILY_CHALLENGE_COINS = 100;
 /** Bonus for clearing a milestone level (100, 200…) for the first time. */
 export const MILESTONE_COINS = 1000;
 
-/** Shop: watch an ad for a few coins, a handful of times per (local) day. */
-export const FREE_COINS_REWARD = 50;
-export const FREE_COINS_PER_DAY = 5;
+/** Shop: watch an ad for coins, as often as the player likes (no daily cap since 28/11/2026). */
+export const FREE_COINS_REWARD = 100;
 
 /** Easter-egg board: a big prize, since it is hidden — but once per local day, so relaunching the app can't farm it. */
 export const SECRET_BOARD_COINS = 500;
@@ -113,24 +112,42 @@ export function nextStreakDay(state: StreakState, today: string): number {
   return ((streak - 1) % STREAK_REWARDS.length) + 1;
 }
 
-// Interstitials (MONETISATION.md §2B): never before level 5 is reached, at most one every
-// two finished games, at least one minute apart, never for anyone who paid.
+// Interstitials (MONETISATION.md §2B, changed 28/11/2026): the game shows plenty of them and
+// sells their removal. From level 3: after every Endless, Daily or secret game, and every third
+// career level (levels are short), at least 30 s apart. Only Pairs+ (or "remove ads") turns
+// them off — buying coins or an icon pack does not.
 export const INTERSTITIAL_RULES = {
-  minLevelReached: 5,
-  gamesBetween: 2,
-  minIntervalMs: 60_000,
+  minLevelReached: 3,
+  gamesBetween: 1,
+  levelsBetween: 3,
+  minIntervalMs: 30_000,
 } as const;
+
+/** A career level, or any other game (Endless, Daily, secret board). */
+export type FinishedGameKind = "level" | "game";
+
+/** Coins credited once with Pairs+ (shown on the offer as "+10 000"). */
+export const PLUS_BONUS_COINS = 10_000;
+
+/** The "remove ads with Pairs+" sheet follows every Nth interstitial. */
+export const UPSELL_EVERY_ADS = 7;
 
 export function shouldShowInterstitial(input: {
   adsRemoved: boolean;
   highestLevel: number;
+  /** What was just finished. */
+  kind?: FinishedGameKind;
   gamesSinceLast: number;
+  /** Career levels finished since the last interstitial. */
+  levelsSinceLast?: number;
   lastShownAt: number | null;
   now: number;
 }): boolean {
   if (input.adsRemoved) return false;
   if (input.highestLevel < INTERSTITIAL_RULES.minLevelReached) return false;
-  if (input.gamesSinceLast < INTERSTITIAL_RULES.gamesBetween) return false;
+  if (input.kind === "level") {
+    if ((input.levelsSinceLast ?? 0) < INTERSTITIAL_RULES.levelsBetween) return false;
+  } else if (input.gamesSinceLast < INTERSTITIAL_RULES.gamesBetween) return false;
   if (input.lastShownAt !== null && input.now - input.lastShownAt < INTERSTITIAL_RULES.minIntervalMs) return false;
   return true;
 }

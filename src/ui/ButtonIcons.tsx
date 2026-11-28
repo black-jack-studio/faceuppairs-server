@@ -72,16 +72,33 @@ export function PlayBadge({
   );
 }
 
-export function CoinIcon() {
-  return <Emoji asset={UI_EMOJI.coin} size={22} />;
+export function CoinIcon({ size = 22 }: { size?: number }) {
+  return <Emoji asset={UI_EMOJI.coin} size={size} />;
 }
 
-/** Button label with the coin right after the amount ("Continue · 150 🪙"). */
-export function CoinLabel({ text, fontSize = 17 }: { text: string; fontSize?: number }) {
+/**
+ * A price in coins: the coin, then the amount ("🪙 100"), never the word "coins". An optional
+ * text before it for a button that says what it buys ("Peek · 🪙 100").
+ */
+export function CoinPrice({
+  amount,
+  prefix,
+  fontSize = 17,
+  color = colors.text,
+}: {
+  /** Already formatted for the language ("2 000"). */
+  amount: string;
+  prefix?: string;
+  fontSize?: number;
+  color?: string;
+}) {
   return (
     <View style={styles.coinLabel}>
-      <Text style={[styles.coinLabelText, { fontSize }]}>{text}</Text>
-      <CoinIcon />
+      {prefix ? <Text style={[styles.coinLabelText, { fontSize, color }]}>{prefix}</Text> : null}
+      <View style={styles.coinPrice}>
+        <CoinIcon size={Math.round(fontSize * 1.3)} />
+        <Text style={[styles.coinLabelText, styles.coinAmount, { fontSize, color }]}>{amount}</Text>
+      </View>
     </View>
   );
 }
@@ -95,6 +112,15 @@ const styles = StyleSheet.create({
   coinLabelText: {
     color: colors.text,
     fontWeight: "600",
+  },
+  coinPrice: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  // The amount is the point of the button: heavier than the label before it.
+  coinAmount: {
+    fontWeight: "800",
   },
   play: {
     width: PLAY_SIZE,

@@ -51,9 +51,9 @@ Un **nouveau projet**, jamais celui de FaceUp (la base de FaceUp est sa prod, sa
 
    | ID produit | Type | Prix suggéré |
    |---|---|---|
-   | `faceup_pairs.plus` | Non consommable | 3,99 € |
-   | `faceup_pairs.pack_sports` | Non consommable | 1,99 € |
-   | `faceup_pairs.pack_ocean` | Non consommable | 1,99 € |
+   | `faceup_pairs.plus` | Non consommable | 2,99 € (depuis le 28/11/2026) |
+   | `faceup_pairs.pack_sports` | Non consommable | 0,99 € (depuis le 28/11/2026) |
+   | `faceup_pairs.pack_ocean` | Non consommable | 0,99 € (depuis le 28/11/2026) |
    | `faceup_pairs.coins_1000` | Consommable | 0,99 € |
    | `faceup_pairs.coins_3000` | Consommable | 2,99 € |
    | `faceup_pairs.coins_8000` | Consommable | 6,99 € |

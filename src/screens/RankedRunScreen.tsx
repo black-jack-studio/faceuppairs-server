@@ -34,7 +34,7 @@ import { useProgress } from "@/store/progress";
 import { savedRunReady, useSavedRun } from "@/store/savedRun";
 import { useWallet } from "@/store/wallet";
 import { AppButton, AppButtonGroup } from "@/ui/AppButton";
-import { CoinIcon, CoinLabel, PlayBadge } from "@/ui/ButtonIcons";
+import { CoinIcon, CoinPrice, PlayBadge } from "@/ui/ButtonIcons";
 import { DoubleCoinsButton } from "@/ui/DoubleCoinsButton";
 import { Emoji, UI_EMOJI } from "@/ui/Emoji";
 import { AnimatedNumber } from "@/ui/AnimatedNumber";
@@ -178,6 +178,16 @@ function RunGame({
   const [completed, setCompleted] = useState<FlipLogEntry[][]>(start.completed);
   const [reviveAt, setReviveAt] = useState<number | null>(session.resume?.reviveAt ?? null);
   const [gaveUp, setGaveUp] = useState(false);
+  // "End game" on the revive offer: the game is counted and the interstitial (if due) plays
+  // right there, before the results — so leaving the results afterwards shows no second ad.
+  const [counted, setCounted] = useState(false);
+  const endingRef = useRef(false);
+  const endGame = () => {
+    if (endingRef.current) return;
+    endingRef.current = true;
+    setCounted(true);
+    leaveFinishedGame(() => setGaveUp(true));
+  };
   const initial = start.initial;
   const { state, press, reset, lastFlip } = useBoardGame(initial, {
     revealMs: endlessBoardConfig(boardIndex).revealMs,
@@ -277,6 +287,7 @@ function RunGame({
 
   const leave = useLeaveGuard(
     phase === "playing" && (boardIndex > 0 || state.moves > 0),
+    phase === "over" && !counted ? "game" : null,
   );
   const lives = Math.max(result.livesLeft, 0);
 
@@ -359,6 +370,7 @@ function RunGame({
             score={result.score}
             boardsCleared={result.boardsCleared}
             onPlayAgain={onPlayAgain}
+            counted={counted}
           />
         )}
       </Screen>
@@ -388,8 +400,10 @@ function RunGame({
                         size: "large" as const,
                         width: widths.full,
                         content: (
-                          <CoinLabel
-                            text={t("revive.payCoins", { price: REVIVE_PRICE })}
+                          <CoinPrice
+                            prefix={`${t("revive.watchAd")} ·`}
+                            amount={formatScore(REVIVE_PRICE, i18n.language)}
+                            fontSize={17}
                           />
                         ),
                         onPress: reviveWithCoins,
@@ -400,7 +414,7 @@ function RunGame({
                   label: t("revive.giveUp"),
                   size: "large" as const,
                   width: widths.full,
-                  onPress: () => setGaveUp(true),
+                  onPress: endGame,
                 },
               ]}
             />
@@ -429,6 +443,7 @@ function RunResults({
   score,
   boardsCleared,
   onPlayAgain,
+  counted,
 }: {
   mode: Mode;
   runId: string | null;
@@ -436,6 +451,8 @@ function RunResults({
   score: number;
   boardsCleared: number;
   onPlayAgain: () => void;
+  /** Already counted for ads (the interstitial played on "End game"): leave without another. */
+  counted: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const rewardedReady = useAds((s) => s.rewardedReady);
@@ -501,7 +518,7 @@ function RunResults({
               ? t("results.rank", { rank: submit.rank })
               : "";
 
-  const go = (action: () => void) => leaveFinishedGame(action);
+  const go = (action: () => void) => (counted ? action() : leaveFinishedGame(action));
   const widths = useResultWidths();
   const openLeaderboard = () =>
     go(() =>

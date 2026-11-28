@@ -23,11 +23,16 @@ Objectif : gagner de l'argent sans casser ce qui fait revenir les joueurs (la r�
 | **Indice gratuit** quand on est bloqué | Carrière | Révèle une paire |
 | **Coffre du jour** | Accueil | Pièces ou booster, 1 fois par jour |
 
-### B. Pub interstitielle (encadrée)
-- Jamais avant le niveau 5 (le joueur doit d'abord aimer le jeu).
-- Seulement entre deux parties, jamais pendant.
-- Plafond : 1 toutes les 2 parties **et** au moins 1 minute d'écart (resserré le 6 octobre 2026 pour rendre Pairs+ plus attractif ; avant : 1 toutes les 3 parties, 2 minutes).
-- Jamais pour quelqu'un qui a payé quoi que ce soit (règle "on protège les payeurs").
+### B. Pub interstitielle (fréquente, et on vend sa suppression)
+Changé le 28/11/2026 à la demande de Stan : le jeu montre beaucoup de pubs, et Pairs+ est le moyen de les enlever.
+- À partir du niveau 3.
+- En carrière : une pub tous les 3 niveaux terminés. En Infini, Défi du jour et grille secrète : après chaque partie terminée. Toujours en quittant l'écran de résultats, jamais pendant une partie.
+- Au moins 30 secondes entre deux pubs.
+- Seul **Pairs+** (ou « enlever les pubs ») les supprime. Acheter des pièces ou un pack d'icônes ne les enlève plus.
+- Toutes les 7 pubs, juste après la pub : une petite feuille « Marre des pubs ? » qui propose Pairs+ (écran `remove-ads`).
+- En Infini et Défi du jour, la pub passe quand on touche « Terminer » sur « Dernière chance », avant l'écran de fin (une seule pub par partie).
+- Pub récompensée « pièces gratuites » de la boutique : 100 pièces, sans limite par jour.
+- Avant : niveau 5, 1 pub toutes les 2 parties, 1 minute d'écart, et n'importe quel achat coupait les pubs.
 
 ### C. Pas de bannière en jeu
 Revenu marginal, et elle casse la DA du plateau. À tester éventuellement plus tard, sur les menus seulement.
@@ -35,7 +40,7 @@ Revenu marginal, et elle casse la DA du plateau. À tester éventuellement plus 
 ### D. Achats intégrés
 | Offre | Prix indicatif | Pourquoi |
 |---|---|---|
-| **Pairs+** (achat unique) | 3,99 € | Zéro pub entre les parties + pack Visages + couronne au classement. Un seul achat, pas d'abonnement (décision du 1er octobre 2026). Garde les pubs récompensées, que les joueurs aiment. |
+| **Pairs+** (achat unique) | 2,99 € | Zéro pub entre les parties + pack Visages + couronne au classement. Un seul achat, pas d'abonnement (décision du 1er octobre 2026). Garde les pubs récompensées, que les joueurs aiment. |
 | **Pack de démarrage** (pièces + boosters + suppression des pubs) | 2,99 € | Proposé une seule fois, après quelques parties : meilleure conversion en premier achat. |
 | **Offre d'échec** (continuer + boosters) | 0,99–1,99 € | Proposée au game over Infini, à côté de la pub "Continuer". |
 | **Packs de pièces** | 0,99 € → 19,99 € | Pour ceux qui veulent des boosters sans regarder de pub. |

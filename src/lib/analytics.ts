@@ -24,6 +24,8 @@ export type AnalyticsEvent =
   | "ad_rewarded_shown"
   | "ad_rewarded_earned"
   | "ad_interstitial_shown"
+  | "upsell_shown"
+  | "upsell_buy"
   | "secret_board_opened"
   | "secret_board_complete";
 

@@ -36,7 +36,7 @@ export default function SecretBoardScreen() {
 
   const complete = state.phase === "complete";
   const showResults = useDelayedTrue(complete, END_OF_GAME_DELAY_MS);
-  const leave = useLeaveGuard(state.moves > 0 && !complete);
+  const leave = useLeaveGuard(state.moves > 0 && !complete, complete ? "game" : null);
 
   useEffect(() => {
     track("secret_board_opened");

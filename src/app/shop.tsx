@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { BOOSTER_PRICES, FREE_COINS_PER_DAY, FREE_COINS_REWARD, localDay, type BoosterId } from "@/game/economy";
+import { BOOSTER_PRICES, FREE_COINS_REWARD, localDay, PLUS_BONUS_COINS, type BoosterId } from "@/game/economy";
 import { ICON_PACKS, type IconPack } from "@/game/iconPacks";
 import { showRewarded, useAds } from "@/lib/ads";
 import { track } from "@/lib/analytics";
@@ -20,12 +20,14 @@ import {
 } from "@/lib/purchases";
 import { useWallet } from "@/store/wallet";
 import { AppButton } from "@/ui/AppButton";
+import { CoinPrice } from "@/ui/ButtonIcons";
 import { CoinsPill } from "@/ui/CoinsPill";
 import { Emoji, UI_EMOJI } from "@/ui/Emoji";
 import { Screen, useHeaderInset } from "@/ui/Screen";
 import { colors, space } from "@/ui/theme";
 
 // Same width for every button of the boosters list, so their edges line up.
+// Coin-price buttons (boosters, packs): one width, wide enough for "🪙 3 500".
 const BOOSTER_BUTTON_WIDTH = 84;
 
 // Development only: the store has no products yet, show the Pairs+ button anyway to judge the
@@ -65,8 +67,6 @@ export default function Shop() {
 
   const headerInset = useHeaderInset();
   const rewardedReady = useAds((s) => s.rewardedReady);
-  const today = localDay();
-  const freeCoinsLeft = FREE_COINS_PER_DAY - (wallet.freeCoins.day === today ? wallet.freeCoins.count : 0);
   const watchForCoins = async () => {
     if (await showRewarded("free_coins")) {
       if (useWallet.getState().claimFreeCoins(localDay())) hapticSuccess();
@@ -106,13 +106,8 @@ export default function Shop() {
           <Item
             icon={UI_EMOJI.coin}
             title={t("shop.freeCoins", { coins: FREE_COINS_REWARD })}
-            description={t("shop.freeCoinsLeft", { left: freeCoinsLeft, max: FREE_COINS_PER_DAY })}
           >
-            {freeCoinsLeft > 0 ? (
-              <AppButton label={t("shop.watchAd")} width={BOOSTER_BUTTON_WIDTH} disabled={!rewardedReady} onPress={watchForCoins} />
-            ) : (
-              <Text style={styles.packState}>{t("shop.freeCoinsDone")}</Text>
-            )}
+            <AppButton label={t("shop.watchAd")} width={BOOSTER_BUTTON_WIDTH} disabled={!rewardedReady} onPress={watchForCoins} />
           </Item>
           {(["peek", "hint"] as const).map((id) => (
             <Item
@@ -122,6 +117,7 @@ export default function Shop() {
             >
               <AppButton
                 label={t("shop.buyWithCoins", { price: BOOSTER_PRICES[id] })}
+                content={<CoinPrice amount={formatScore(BOOSTER_PRICES[id], i18n.language)} />}
                 width={BOOSTER_BUTTON_WIDTH}
                 onPress={() => buyBooster(id)}
               />
@@ -230,14 +226,15 @@ function Item({
 }
 
 // The one offer that matters most: what you get, at a glance, and one centered button.
+// The crown on the leaderboard still comes with Pairs+; the offer shows the coins instead.
 const PLUS_PERKS = [
   { icon: "prohibited", label: "shop.plusNoAds" },
   { icon: "smiling_face_with_sunglasses", label: "shop.plusFaces" },
-  { icon: UI_EMOJI.crown, label: "shop.plusCrown" },
+  { icon: UI_EMOJI.coin, label: null },
 ] as const;
 
 function PlusOffer({ owned, price, onBuy }: { owned: boolean; price?: string; onBuy: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <View style={styles.plus}>
       <View style={styles.plusHeader}>
@@ -248,9 +245,11 @@ function PlusOffer({ owned, price, onBuy }: { owned: boolean; price?: string; on
       </View>
       <View style={styles.plusPerks}>
         {PLUS_PERKS.map((perk) => (
-          <View key={perk.label} style={styles.plusPerk}>
+          <View key={perk.icon} style={styles.plusPerk}>
             <Emoji asset={perk.icon} size={40} />
-            <Text style={styles.plusPerkLabel}>{t(perk.label)}</Text>
+            <Text style={styles.plusPerkLabel}>
+              {perk.label ? t(perk.label) : `+${formatScore(PLUS_BONUS_COINS, i18n.language)}`}
+            </Text>
           </View>
         ))}
       </View>
@@ -283,7 +282,7 @@ function PackTile({
   price?: string;
   onBuyIap: (id: string) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const owned = useWallet((s) => s.ownedPacks.includes(pack.id));
   const active = useWallet((s) => s.activePack === pack.id);
   const isPlus = useWallet((s) => s.isPlus);
@@ -336,6 +335,8 @@ function PackTile({
     action = (
       <AppButton
         label={t("shop.buyWithCoins", { price: amount })}
+        content={<CoinPrice amount={formatScore(amount, i18n.language)} />}
+        width={BOOSTER_BUTTON_WIDTH}
         onPress={() => confirmUnlock(amount)}
       />
     );

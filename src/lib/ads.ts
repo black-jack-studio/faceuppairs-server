@@ -10,7 +10,7 @@ import mobileAds, {
 import { create } from "zustand";
 
 import { ADMOB_UNITS } from "@/config/env";
-import { shouldShowInterstitial } from "@/game/economy";
+import { shouldShowInterstitial, type FinishedGameKind } from "@/game/economy";
 import { highestUnlockedLevel, useProgress } from "@/store/progress";
 import { useWallet } from "@/store/wallet";
 
@@ -157,22 +157,26 @@ function loadInterstitial() {
 
 /**
  * Call when the player leaves a finished game. Counts the game, and shows an interstitial only
- * if every rule allows it (never for payers, never early in the game, capped). Resolves once
- * the ad is closed, so navigation happens after it.
+ * if every rule allows it (never with Pairs+, never early in the game, capped). Resolves once
+ * the ad is closed, so navigation happens after it, with whether one was shown.
  */
-export async function afterGameFinished(): Promise<void> {
+export async function afterGameFinished(kind: FinishedGameKind): Promise<boolean> {
   const wallet = useWallet.getState();
-  wallet.noteGameFinished();
+  wallet.noteGameFinished(kind);
   const now = Date.now();
   const allowed = shouldShowInterstitial({
-    adsRemoved: wallet.adsRemoved || wallet.hasPurchased,
+    // Only Pairs+ / remove ads: an icon pack or coins don't buy an ad-free game.
+    adsRemoved: wallet.adsRemoved,
     highestLevel: highestUnlockedLevel(useProgress.getState().stars),
+    kind,
     gamesSinceLast: useWallet.getState().gamesSinceInterstitial,
+    levelsSinceLast: useWallet.getState().levelsSinceInterstitial,
     lastShownAt: wallet.lastInterstitialAt,
     now,
   });
   const ad = interstitial;
-  if (!allowed || !ad || !interstitialLoaded) return;
+  if (__DEV__) console.warn("[ads] after game", { kind, allowed, loaded: interstitialLoaded });
+  if (!allowed || !ad || !interstitialLoaded) return false;
 
   await new Promise<void>((resolve) => {
     const subs = [
@@ -188,4 +192,5 @@ export async function afterGameFinished(): Promise<void> {
     track("ad_interstitial_shown");
     ad.show().catch(() => done());
   });
+  return true;
 }

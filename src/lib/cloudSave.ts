@@ -45,6 +45,7 @@ const WALLET_FIELDS: Pick<
   | "playedDay"
   | "secretClaimDay"
   | "freeCoins"
+  | "plusCoinsGranted"
 > = {
   coins: 0,
   boosters: { peek: 0, hint: 0 },
@@ -57,6 +58,7 @@ const WALLET_FIELDS: Pick<
   playedDay: null,
   secretClaimDay: null,
   freeCoins: { day: null, count: 0 },
+  plusCoinsGranted: false,
 };
 
 function snapshot(): SaveData {

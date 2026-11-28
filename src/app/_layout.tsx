@@ -138,6 +138,7 @@ export default function RootLayout() {
         <Stack.Screen name="chest" options={{ ...sheet, sheetAllowedDetents: "fitToContents" }} />
         <Stack.Screen name="app-icon" options={{ ...sheet, sheetAllowedDetents: [0.92] }} />
         <Stack.Screen name="icon-unlocked" options={{ ...sheet, sheetAllowedDetents: "fitToContents" }} />
+        <Stack.Screen name="remove-ads" options={{ ...sheet, sheetAllowedDetents: "fitToContents" }} />
       </Stack>
       <FxLayer />
     </>

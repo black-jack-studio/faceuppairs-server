@@ -208,9 +208,7 @@
       "legends": "Legends"
     },
     "freeCoins": "+{{coins, number}} coins",
-    "watchAd": "Watch",
-    "freeCoinsDone": "Back tomorrow",
-    "freeCoinsLeft": "{{left}}/{{max}} left today"
+    "watchAd": "Watch"
   },
   "tracking": {
     "title": "Ads that suit you",
@@ -314,5 +312,11 @@
     "allStarsProgress": "3 stars · {{current}}/{{target}}",
     "equip": "Equip",
     "gallery": "See the gallery"
+  },
+  "upsell": {
+    "title": "Tired of ads?",
+    "body": "With Pairs+, no more ads between games. One purchase, forever.",
+    "buy": "Remove ads · {{price}}",
+    "later": "Not now"
   }
 }

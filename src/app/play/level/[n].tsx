@@ -2,7 +2,7 @@ import { Redirect, router, useLocalSearchParams } from "expo-router";
 import * as StoreReview from "expo-store-review";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import { setupBoard } from "@/game/board";
@@ -25,13 +25,13 @@ import { useLeaveGuard } from "@/lib/useLeaveGuard";
 import { useProgress } from "@/store/progress";
 import { useWallet } from "@/store/wallet";
 import { AppButton, AppButtonGroup } from "@/ui/AppButton";
-import { CoinIcon } from "@/ui/ButtonIcons";
+import { CoinIcon, CoinPrice } from "@/ui/ButtonIcons";
 import { DoubleCoinsButton } from "@/ui/DoubleCoinsButton";
 import { Board } from "@/ui/Board";
 import { ResultPanel, useResultWidths } from "@/ui/ResultPanel";
 import { Screen } from "@/ui/Screen";
 import { StarRow, starsLandedAt } from "@/ui/StarRow";
-import { colors } from "@/ui/theme";
+import { colors, space } from "@/ui/theme";
 
 // Ask for a review only after a clearly good moment, once (same restraint as FaceUp).
 const REVIEW_MIN_LEVEL = 5;
@@ -47,6 +47,10 @@ export default function LevelScreen() {
 
 function LevelRun({ level, onRetry }: { level: Level; onRetry: () => void }) {
   const { t, i18n } = useTranslation();
+  // The two booster buttons share the row: each label as wide as half the screen allows (minus
+  // the side gutters, the gap and each button's glass chrome), capped so they don't sprawl.
+  const { width: screenWidth } = useWindowDimensions();
+  const boosterWidth = Math.min(130, Math.floor((screenWidth - 2 * space.gameScreen - 14) / 2) - 40);
   const [initial] = useState(() => setupBoard(randomSeed(), level.board));
   const { state, press, lastFlip } = useBoardGame(initial, { revealMs: level.board.revealMs });
   const elapsed = useElapsed(state);
@@ -65,7 +69,7 @@ function LevelRun({ level, onRetry }: { level: Level; onRetry: () => void }) {
   const stars = complete ? starsFor(level, state.moves, elapsed) : 0;
   // Clearing level 100, 200… for the first time: a coin bonus (not doubled by the ad) and a party.
   const isMilestone = stars > 0 && !previousStars && level.number % MILESTONE_EVERY === 0;
-  const leave = useLeaveGuard(state.moves > 0 && !complete);
+  const leave = useLeaveGuard(state.moves > 0 && !complete, complete ? "level" : null);
 
   useEffect(() => {
     if (!complete || stars === 0 || recorded.current) return;
@@ -196,18 +200,28 @@ function LevelRun({ level, onRetry }: { level: Level; onRetry: () => void }) {
       <View style={styles.boosters}>
         <AppButtonGroup
           direction="horizontal"
-          buttons={[
-            {
-              label: `${t("boosters.peek")} · ${boosters.peek > 0 ? boosters.peek : t("boosters.price", { price: BOOSTER_PRICES.peek })}`,
-              onPress: peek,
-              disabled: !canPeek,
-            },
-            {
-              label: `${t("boosters.hint")} · ${boosters.hint > 0 ? boosters.hint : t("boosters.price", { price: BOOSTER_PRICES.hint })}`,
-              onPress: hint,
-              disabled: !canHint,
-            },
-          ]}
+          buttons={(["peek", "hint"] as const).map((id) => {
+            const owned = boosters[id];
+            const disabled = id === "peek" ? !canPeek : !canHint;
+            const name = t(`boosters.${id}`);
+            return {
+              label: `${name} · ${owned > 0 ? owned : t("boosters.price", { price: BOOSTER_PRICES[id] })}`,
+              onPress: id === "peek" ? peek : hint,
+              disabled,
+              width: boosterWidth,
+              // Owned: how many are left. None left: the price, coin first, no "coins" word.
+              content:
+                owned > 0 ? (
+                  <Text style={[styles.boosterLabel, disabled && styles.boosterLabelOff]}>{`${name} · ${owned}`}</Text>
+                ) : (
+                  <CoinPrice
+                    prefix={`${name} ·`}
+                    amount={formatScore(BOOSTER_PRICES[id], i18n.language)}
+                    color={disabled ? colors.muted : colors.text}
+                  />
+                ),
+            };
+          })}
         />
       </View>
 
@@ -237,8 +251,9 @@ function LevelRun({ level, onRetry }: { level: Level; onRetry: () => void }) {
                 size="large"
                 width={widths.full}
                 onPress={() =>
-                  leaveFinishedGame(() =>
-                    router.replace({ pathname: "/play/level/[n]", params: { n: String(level.number + 1) } }),
+                  leaveFinishedGame(
+                    () => router.replace({ pathname: "/play/level/[n]", params: { n: String(level.number + 1) } }),
+                    "level",
                   )
                 }
               />
@@ -249,13 +264,13 @@ function LevelRun({ level, onRetry }: { level: Level; onRetry: () => void }) {
                     label: t("game.retry"),
                     size: "large" as const,
                     width: widths.half,
-                    onPress: () => leaveFinishedGame(onRetry),
+                    onPress: () => leaveFinishedGame(onRetry, "level"),
                   },
                   {
                     label: t("game.levels"),
                     size: "large" as const,
                     width: widths.half,
-                    onPress: () => leaveFinishedGame(() => router.back()),
+                    onPress: () => leaveFinishedGame(() => router.back(), "level"),
                   },
                 ]}
               />
@@ -298,6 +313,14 @@ const styles = StyleSheet.create({
   boosters: {
     alignItems: "center",
     paddingVertical: 12,
+  },
+  boosterLabel: {
+    color: colors.text,
+    fontSize: 17,
+    fontWeight: "700",
+  },
+  boosterLabelOff: {
+    color: colors.muted,
   },
   nearMiss: {
     color: colors.muted,

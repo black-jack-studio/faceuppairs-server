@@ -4,11 +4,13 @@ import { createJSONStorage, persist } from "zustand/middleware";
 
 import {
   BOOSTER_PRICES,
-  FREE_COINS_PER_DAY,
   FREE_COINS_REWARD,
+  PLUS_BONUS_COINS,
+  UPSELL_EVERY_ADS,
   SECRET_BOARD_COINS,
   claimDaily as claimDailyReward,
   type BoosterId,
+  type FinishedGameKind,
   type StreakState,
 } from "@/game/economy";
 import { DEFAULT_PACK_ID } from "@/game/iconPacks";
@@ -19,12 +21,18 @@ interface WalletData {
   streak: StreakState;
   ownedPacks: string[];
   activePack: string;
-  /** Any real-money purchase: payers never see interstitials (MONETISATION.md §2B). */
+  /** Any real-money purchase (analytics, cloud save). It no longer turns interstitials off: only Pairs+ does. */
   hasPurchased: boolean;
   /** "Remove ads" bought, or covered by an active Pairs+ subscription. */
   adsRemoved: boolean;
   isPlus: boolean;
+  /** Pairs+'s 10 000 coins already credited: once per account, never again on a restore. */
+  plusCoinsGranted: boolean;
   gamesSinceInterstitial: number;
+  /** Career levels finished since the last interstitial (one every third level). */
+  levelsSinceInterstitial: number;
+  /** Interstitials since the last "remove ads" sheet (shown every UPSELL_EVERY_ADS). */
+  adsSinceUpsell: number;
   lastInterstitialAt: number | null;
   /** Daily Challenge: one ranked attempt per UTC day. */
   daily: { day: string | null; played: boolean; bestScore: number };
@@ -62,8 +70,10 @@ interface WalletState extends WalletData {
   takeMilestone: () => number | null;
   setActivePack: (id: string) => void;
   setEntitlements: (e: { adsRemoved?: boolean; isPlus?: boolean; hasPurchased?: boolean }) => void;
-  noteGameFinished: () => void;
+  noteGameFinished: (kind: FinishedGameKind) => void;
   noteInterstitialShown: (at: number) => void;
+  /** Counts the interstitial just shown; true when it's time for the Pairs+ sheet (and resets). */
+  takeUpsellTurn: () => boolean;
   recordDaily: (day: string, score: number) => void;
   markPlayed: (day: string) => void;
   /** Credits the secret board's prize; false when today's was already collected. */
@@ -80,7 +90,10 @@ const initial: WalletData = {
   hasPurchased: false,
   adsRemoved: false,
   isPlus: false,
+  plusCoinsGranted: false,
   gamesSinceInterstitial: 0,
+  levelsSinceInterstitial: 0,
+  adsSinceUpsell: 0,
   lastInterstitialAt: null,
   daily: { day: null, played: false, bestScore: 0 },
   ownedAppIcons: [],
@@ -122,9 +135,9 @@ export const useWallet = create<WalletState>()(
       },
       unlockPack: (id) => set((s) => (s.ownedPacks.includes(id) ? s : { ownedPacks: [...s.ownedPacks, id] })),
       setActivePack: (id) => set({ activePack: id }),
+      // No daily cap: every rewarded ad watched pays. The count per day is kept for the record.
       claimFreeCoins: (today) => {
         const used = get().freeCoins.day === today ? get().freeCoins.count : 0;
-        if (used >= FREE_COINS_PER_DAY) return false;
         set((s) => ({ coins: s.coins + FREE_COINS_REWARD, freeCoins: { day: today, count: used + 1 } }));
         return true;
       },
@@ -148,13 +161,29 @@ export const useWallet = create<WalletState>()(
           return fresh.length ? { ownedAppIcons: [...s.ownedAppIcons, ...fresh] } : s;
         }),
       setEntitlements: (e) =>
-        set((s) => ({
-          adsRemoved: e.adsRemoved ?? s.adsRemoved,
-          isPlus: e.isPlus ?? s.isPlus,
-          hasPurchased: e.hasPurchased ?? s.hasPurchased,
-        })),
-      noteGameFinished: () => set((s) => ({ gamesSinceInterstitial: s.gamesSinceInterstitial + 1 })),
-      noteInterstitialShown: (at) => set({ gamesSinceInterstitial: 0, lastInterstitialAt: at }),
+        set((s) => {
+          // Pairs+ comes with coins: credited the first time it's seen active, once.
+          const grant = e.isPlus === true && !s.plusCoinsGranted;
+          return {
+            adsRemoved: e.adsRemoved ?? s.adsRemoved,
+            isPlus: e.isPlus ?? s.isPlus,
+            hasPurchased: e.hasPurchased ?? s.hasPurchased,
+            ...(grant ? { coins: s.coins + PLUS_BONUS_COINS, plusCoinsGranted: true } : {}),
+          };
+        }),
+      noteGameFinished: (kind) =>
+        set((s) =>
+          kind === "level"
+            ? { levelsSinceInterstitial: s.levelsSinceInterstitial + 1 }
+            : { gamesSinceInterstitial: s.gamesSinceInterstitial + 1 },
+        ),
+      noteInterstitialShown: (at) => set({ gamesSinceInterstitial: 0, levelsSinceInterstitial: 0, lastInterstitialAt: at }),
+      takeUpsellTurn: () => {
+        const next = get().adsSinceUpsell + 1;
+        const due = next >= UPSELL_EVERY_ADS;
+        set({ adsSinceUpsell: due ? 0 : next });
+        return due;
+      },
       recordDaily: (day, score) =>
         set((s) => ({
           daily:
@@ -174,7 +203,7 @@ export const useWallet = create<WalletState>()(
       name: "faceup-pairs.wallet",
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => {
-        const { addCoins, spendCoins, addBoosters, consumeBooster, claimDaily, unlockPack, setActivePack, setEntitlements, noteGameFinished, noteInterstitialShown, recordDaily, markPlayed, claimSecret, queueMilestone, takeMilestone, reset, ...data } = s;
+        const { addCoins, spendCoins, addBoosters, consumeBooster, claimDaily, unlockPack, setActivePack, setEntitlements, noteGameFinished, noteInterstitialShown, takeUpsellTurn, recordDaily, markPlayed, claimSecret, queueMilestone, takeMilestone, reset, ...data } = s;
         return data;
       },
     },

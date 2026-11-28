@@ -65,9 +65,15 @@ describe("interstitials", () => {
   it("shows only when every rule allows it", () => {
     expect(shouldShowInterstitial(base)).toBe(true);
     expect(shouldShowInterstitial({ ...base, adsRemoved: true })).toBe(false);
-    expect(shouldShowInterstitial({ ...base, highestLevel: 4 })).toBe(false);
-    expect(shouldShowInterstitial({ ...base, gamesSinceLast: 1 })).toBe(false);
-    expect(shouldShowInterstitial({ ...base, lastShownAt: base.now - 30_000 })).toBe(false);
+    expect(shouldShowInterstitial({ ...base, highestLevel: 2 })).toBe(false);
+    expect(shouldShowInterstitial({ ...base, gamesSinceLast: 0 })).toBe(false);
+    expect(shouldShowInterstitial({ ...base, lastShownAt: base.now - 20_000 })).toBe(false);
+    expect(shouldShowInterstitial({ ...base, lastShownAt: base.now - 40_000 })).toBe(true);
+  });
+
+  it("comes every third career level", () => {
+    expect(shouldShowInterstitial({ ...base, kind: "level", levelsSinceLast: 2 })).toBe(false);
+    expect(shouldShowInterstitial({ ...base, kind: "level", levelsSinceLast: 3 })).toBe(true);
   });
 });
 
