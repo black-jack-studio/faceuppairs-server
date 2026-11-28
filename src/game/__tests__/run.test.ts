@@ -1,5 +1,5 @@
 import { partnerOf, type FlipLogEntry, type GameState } from "../engine";
-import { boardClearPoints, pairPoints, STARTING_LIVES } from "../endless";
+import { boardClearPoints, pairPoints, REVIVE_LIVES, STARTING_LIVES } from "../endless";
 import { dailySeed, rebuildRun, runBoard, scoreRun, suspicion, utcDay, type RunLog } from "../run";
 
 /** Plays a board perfectly from full knowledge (what a cheater with the seed would do). */
@@ -86,7 +86,7 @@ describe("scoreRun", () => {
     const revived = scoreRun({ seed: 11, boards: [flips], reviveAt: flips.length });
     expect(revived.valid).toBe(true);
     expect(revived.lost).toBe(false);
-    expect(revived.livesLeft).toBe(1);
+    expect(revived.livesLeft).toBe(REVIVE_LIVES);
 
     expect(scoreRun({ seed: 11, boards: [flips.slice(0, 4)], reviveAt: 4 }).valid).toBe(false);
   });

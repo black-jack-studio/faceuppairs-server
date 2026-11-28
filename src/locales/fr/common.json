@@ -117,7 +117,7 @@
   },
   "revive": {
     "title": "Dernière chance",
-    "body": "Une vie de plus pour continuer",
+    "body": "Trois vies de plus pour continuer",
     "watchAd": "Continuer",
     "payCoins": "Continuer · {{price, number}}",
     "giveUp": "Terminer"

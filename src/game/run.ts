@@ -1,6 +1,6 @@
 import { setupBoard } from "./board";
 import { elapsedMs, flip, replay, resolveMismatch, totalPairs, type FlipLogEntry, type GameState } from "./engine";
-import { boardClearPoints, endlessBoardConfig, pairPoints, STARTING_LIVES } from "./endless";
+import { boardClearPoints, endlessBoardConfig, pairPoints, REVIVE_LIVES, STARTING_LIVES } from "./endless";
 
 // A ranked run (Endless or Daily Challenge) is a seed plus the taps. Everything else — the
 // boards, the score, the lives — is derived from those, by the same code on the phone and on
@@ -147,7 +147,7 @@ export function scoreRun(log: RunLog): RunResult {
         if (result.livesLeft <= 0) {
           if (log.reviveAt !== null && !reviveUsed && log.reviveAt === flipCount) {
             reviveUsed = true;
-            result.livesLeft = 1;
+            result.livesLeft = REVIVE_LIVES;
           } else {
             result.lost = true;
           }

@@ -1,6 +1,8 @@
 import type { BoardConfig } from "./board";
 
 export const STARTING_LIVES = 5;
+/** Lives given back by the one revive (an ad or coins): enough to really play on, not one last try. */
+export const REVIVE_LIVES = 3;
 
 export const SCORING = {
   pointsPerPair: 100,
